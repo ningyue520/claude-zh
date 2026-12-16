@@ -2,6 +2,10 @@
 
 给 Claude Desktop（Windows MSIX 版）用的中文汉化小工具：**官方入口不变 + 更新后事件触发自动重新汉化 + 平时零常驻**。
 
+## 下载
+
+- 便携版（Windows x64）：[Releases v1.0.0](https://github.com/ningyue520/claude-zh/releases/tag/v1.0.0) → `ClaudeZh-portable-v1.0.0.zip`（解压后双击 `ClaudeZh.exe`）
+
 ## 成品位置
 
 - 主程序：`D:\dsh\claude-zh\ClaudeZh\ClaudeZh.exe`（目录 `ClaudeZh\` 整体即绿色软件，`_internal` 是运行库，别拆开）
