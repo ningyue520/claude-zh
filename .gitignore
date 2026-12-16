@@ -1,0 +1,9 @@
+# runtime data / backups / logs
+data/
+ClaudeZh/
+build/
+dist/
+*.zip
+*.log
+__pycache__/
+*.pyc
