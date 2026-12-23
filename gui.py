@@ -10,7 +10,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 
-from zhcore import autotask, patcher, winutil  # noqa: E402
+from zhcore import autotask, patcher, updater, winutil  # noqa: E402
 from zhcore.winutil import data_dir, log  # noqa: E402
 
 TITLE = 'Claude 中文汉化助手'
@@ -57,10 +57,13 @@ class App:
         self.v_version = tk.StringVar(value='检测中 …')
         self.v_patched = tk.StringVar(value='检测中 …')
         self.v_auto = tk.StringVar(value='检测中 …')
+        self.v_update = tk.StringVar(value='检测中 …')
         self.v_last = tk.StringVar(value='—')
+        self._update_disabled = False
         self._row(card, 'Claude 版本', self.v_version)
         self._row(card, '汉化状态', self.v_patched)
         self._row(card, '自动汉化', self.v_auto)
+        self._row(card, 'Claude 更新', self.v_update)
         self._row(card, '上次汉化', self.v_last)
 
         btns = ttk.Frame(outer)
@@ -76,8 +79,10 @@ class App:
         btns2.pack(fill='x', pady=(0, 4))
         self.b_ref = self._btn(btns2, '刷新状态', self.on_refresh)
         self.b_log = self._btn(btns2, '打开日志目录', self.on_open_logs)
+        self.b_update = self._btn(btns2, '一键切断自动更新', self.on_toggle_update)
         self.b_ref.pack(side='left')
         self.b_log.pack(side='left', padx=(8, 0))
+        self.b_update.pack(side='left', padx=(8, 0))
 
         tip = ttk.Label(outer, text='首次使用请先退出 Claude，再点“立即汉化 / 修复”。开启自动汉化后，Claude 每次更新完成时会自动重打汉化（事件触发，平时休眠）。',
                         style='Muted.TLabel', wraplength=630)
@@ -133,7 +138,7 @@ class App:
     def _set_busy(self, busy):
         self.busy = busy
         state = 'disabled' if busy else 'normal'
-        for b in list(self.buttons) + [getattr(self, 'b_ref', None), getattr(self, 'b_log', None)]:
+        for b in list(self.buttons) + [getattr(self, 'b_ref', None), getattr(self, 'b_log', None), getattr(self, 'b_update', None)]:
             if b is None:
                 continue
             try:
@@ -161,7 +166,11 @@ class App:
             try:
                 st = patcher.get_status()
                 ts = autotask.status()
-                self.q.put(('refresh', {'st': st, 'task': ts['exists']}))
+                try:
+                    us = updater.get_status()
+                except Exception as e:
+                    us = {'disabled': False, 'error': str(e)}
+                self.q.put(('refresh', {'st': st, 'task': ts['exists'], 'upd': us}))
             except Exception as e:
                 self.q.put(('log', f'刷新状态失败：{e}'))
         threading.Thread(target=work, daemon=True).start()
@@ -192,6 +201,25 @@ class App:
             self.v_auto.set('✅ 已开启（Claude 更新完成时自动汉化，平时休眠）')
         else:
             self.v_auto.set('未开启（点“开启自动汉化”）')
+        upd = data.get('upd') or {}
+        self._update_disabled = bool(upd.get('disabled'))
+        if self._update_disabled:
+            parts = []
+            if upd.get('config_disabled'):
+                parts.append('配置库')
+            if upd.get('policy_disabled'):
+                parts.append('系统策略')
+            self.v_update.set('🔒 已切断（' + ('、'.join(parts) or '配置') + '禁止自动更新）')
+            try:
+                self.b_update.configure(text='恢复自动更新')
+            except Exception:
+                pass
+        else:
+            self.v_update.set('开启（Claude 会自动检查并安装更新）')
+            try:
+                self.b_update.configure(text='一键切断自动更新')
+            except Exception:
+                pass
 
     # ---------- actions
     def _run(self, label, fn):
@@ -242,6 +270,18 @@ class App:
         def work():
             patcher.restore_official(progress=self.append)
         self._run('恢复官方原版', work)
+
+    def on_toggle_update(self):
+        target_disabled = not self._update_disabled
+        label = '一键切断自动更新' if target_disabled else '恢复自动更新'
+
+        def work():
+            st, msgs = updater.set_disabled(target_disabled, log_cb=self.append)
+            if st.get('disabled'):
+                self.append('✅ 已切断 Claude 自动更新；请完全退出并重新打开 Claude 使设置生效')
+            else:
+                self.append('✅ 已恢复 Claude 自动更新；请完全退出并重新打开 Claude 使设置生效')
+        self._run(label, work)
 
     def on_open_logs(self):
         d = data_dir() / 'logs'

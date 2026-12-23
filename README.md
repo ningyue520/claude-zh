@@ -4,7 +4,7 @@
 
 ## 下载
 
-- 便携版（Windows x64）：[Releases v1.0.0](https://github.com/ningyue520/claude-zh/releases/tag/v1.0.0) → `ClaudeZh-portable-v1.0.0.zip`（解压后双击 `ClaudeZh.exe`）
+- 便携版（Windows x64）：[Releases v1.1.0](https://github.com/ningyue520/claude-zh/releases/tag/v1.1.0) → `ClaudeZh-portable-v1.1.0.zip`（解压后双击 `ClaudeZh.exe`）
 
 ## 成品位置
 
@@ -56,6 +56,7 @@
 | 开启自动汉化 | 汉化当前版本 + 注册事件触发任务 + 清理旧任务/快捷方式 |
 | 关闭自动汉化 | 删除事件任务（已打好的汉化保留） |
 | 恢复官方原版 | 用 `backups\<版本>` 还原三个官方文件并清除汉化状态 |
+| 一键切断自动更新 / 恢复自动更新 | 一键禁止/恢复 Claude 桌面版自动更新（同时写入 Claude-3p 配置库 `disableAutoUpdates` 与系统策略 `HKCU\Software\Policies\Claude`；需完全退出并重开 Claude 生效） |
 | 刷新状态 | 重新检测版本/汉化/任务状态 |
 | 打开日志目录 | 打开 `data\logs` |
 
@@ -85,7 +86,7 @@
   ```
   然后把 `build\newdist\ClaudeZh\ClaudeZh.exe` 与 `_internal\` 覆盖到 `ClaudeZh\`（保留 `data\`）。
   注意：必须用 `--onedir`；当前机器上 `--onefile` 解包会报 `Could not create temporary directory!`。
-- CLI 参数：`--status` `--patch` `--auto` `--restore` `--register-task` `--unregister-task` `--cleanup-legacy` `--install` `--setup-elevated` `--no-translate` `--force`
+- CLI 参数：`--status` `--patch` `--auto` `--restore` `--register-task` `--unregister-task` `--cleanup-legacy` `--install` `--setup-elevated` `--disable-updates` `--enable-updates` `--update-status` `--no-translate` `--force`
 
 ## 已知限制
 

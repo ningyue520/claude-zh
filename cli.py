@@ -10,7 +10,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 
-from zhcore import autotask, patcher, winutil  # noqa: E402
+from zhcore import autotask, patcher, updater, winutil  # noqa: E402
 from zhcore.winutil import log  # noqa: E402
 
 
@@ -29,6 +29,7 @@ def _print_status():
         'patched': st['patched'],
         'detail': st['message'],
         'auto_task': ts['exists'],
+        'auto_updates_disabled': updater.get_status().get('disabled', False),
         'last_patch': (st.get('state') or {}).get('patched_at'),
         'stats': (st.get('state') or {}).get('stats'),
     }
@@ -111,14 +112,25 @@ def main(argv=None):
     ap.add_argument('--wait-running', type=int, default=0)
     ap.add_argument('--force', action='store_true')
     ap.add_argument('--setup-elevated', action='store_true', help='内部使用：在提权进程中注册事件任务并清理旧任务/快捷方式')
+    ap.add_argument('--disable-updates', action='store_true', help='一键切断 Claude 自动更新')
+    ap.add_argument('--enable-updates', action='store_true', help='恢复 Claude 自动更新')
+    ap.add_argument('--update-status', action='store_true', help='显示自动更新开关状态')
     args = ap.parse_args(argv)
     target = args.target or None
 
     if args.setup_elevated:
         return _setup_elevated()
     if args.status or not any([args.patch, args.auto, args.restore, args.register_task,
-                               args.unregister_task, args.cleanup_legacy, args.install]):
+                               args.unregister_task, args.cleanup_legacy, args.install,
+                               args.disable_updates, args.enable_updates, args.update_status]):
         return _print_status()
+    if args.update_status:
+        print(json.dumps(updater.get_status(), ensure_ascii=False, indent=2))
+        return 0
+    if args.disable_updates or args.enable_updates:
+        st, msgs = updater.set_disabled(bool(args.disable_updates), log_cb=_print_progress)
+        print(json.dumps(st, ensure_ascii=False, indent=2))
+        return 0
 
     if args.auto:
         return _auto()

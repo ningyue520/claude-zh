@@ -7,7 +7,8 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 CLI_FLAGS = {'--status', '--patch', '--auto', '--restore', '--register-task', '--unregister-task',
-             '--cleanup-legacy', '--install', '--setup-elevated'}
+             '--cleanup-legacy', '--install', '--setup-elevated',
+             '--disable-updates', '--enable-updates', '--update-status'}
 CLI_OPTS_WITH_VALUE = {'--target'}
 
 
